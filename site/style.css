@@ -36,10 +36,9 @@ button.primary { background: var(--flame); border-color: var(--flame); color: #2
 button.primary:hover { background: #ffba75; border-color: #ffba75; }
 :focus-visible { outline: 2px solid var(--flame); outline-offset: 2px; }
 
-#board { position: fixed; top: clamp(20px, 4vh, 40px); right: var(--edge); width: 350px; padding: 18px; border: 1px solid var(--line); border-radius: 14px; background: #0b1614e8; }
+#board { position: fixed; top: clamp(20px, 4vh, 40px); right: var(--edge); width: 330px; max-height: calc(100dvh - 2 * clamp(20px, 4vh, 40px)); overflow-y: auto; padding: 18px; pointer-events: auto; border: 1px solid var(--line); border-radius: 14px; background: #0b1614e8; }
 h2 { font-size: 20px; line-height: 1.25; }
-.switches { display: flex; justify-content: space-between; margin: 14px 0 10px; }
-.switch { display: flex; border: 1px solid var(--line); border-radius: 8px; }
+.switch { display: grid; grid-template-columns: 1fr 1fr; margin: 14px 0 10px; border: 1px solid var(--line); border-radius: 8px; }
 .switch button { height: 36px; padding: 0 11px; font-size: 14px; border: 0; border-radius: 7px; background: none; color: var(--quiet); text-shadow: none; }
 .switch button[aria-pressed="true"] { background: #27423a; color: var(--text); }
 #ranks { list-style: none; padding: 0; perspective: 900px; }
@@ -81,7 +80,7 @@ code { font-family: var(--mono); font-size: 14px; }
   header button { position: absolute; left: var(--edge); right: var(--edge); bottom: 88px; margin: 0; }
   #ticker { position: absolute; top: calc(100svh - 142px); bottom: auto; height: 60px; overflow: hidden; align-content: start; }
   #ticker li:nth-child(n + 3) { display: none; }
-  #board { position: relative; top: auto; right: auto; width: auto; min-height: 60svh; padding: 20px var(--edge) 48px; border: 0; border-radius: 0; background: var(--ground); pointer-events: auto; }
+  #board { position: relative; top: auto; right: auto; width: auto; max-height: none; min-height: 60svh; padding: 20px var(--edge) 48px; border: 0; border-radius: 0; background: var(--ground); pointer-events: auto; }
   #labels div:not(.active) { display: none; }
   dialog { padding: 20px; }
 }

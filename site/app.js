@@ -19,7 +19,6 @@ let online = false;
 let here = new Map();
 let recent = [];
 let view = "countries";
-let top = 5;
 
 let scene = null;
 try {
@@ -78,8 +77,8 @@ function drawBoard(flipAll = false) {
   const leader = countries.find((country) => country.code !== "XX");
   setText($("leader"), leader ? `${placeName(leader.code)} leads the world` : "Nobody leads yet");
 
-  const rows = (view === "countries" ? countries.filter((country) => country.people > 0 || country.tokens > 0) : campers).slice(0, top);
-  const signature = JSON.stringify([view, top, rows]);
+  const rows = (view === "countries" ? countries.filter((country) => country.people > 0 || country.tokens > 0) : campers).slice(0, 10);
+  const signature = JSON.stringify([view, rows]);
   if (signature === drawn && !flipAll) return;
   drawn = signature;
   if (rows.length === 0) {
@@ -182,8 +181,7 @@ function connectWorld() {
 for (const button of document.querySelectorAll(".switch button")) {
   button.addEventListener("click", () => {
     for (const other of button.parentElement.children) other.setAttribute("aria-pressed", String(other === button));
-    if (button.dataset.view) view = button.dataset.view;
-    else top = Number(button.dataset.top);
+    view = button.dataset.view;
     if (world) drawBoard(true);
   });
 }

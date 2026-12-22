@@ -102,6 +102,7 @@ export class Scene {
     this.logs.toss(this.campers.seat(source), size, () => {
       this.#flare = Math.min(1.2, this.#flare + 0.35 + size * 0.6);
       this.letters.burst(60 + size * 160, this.#time);
+      this.campers.cheer(source);
     });
   }
 
@@ -156,7 +157,7 @@ export class Scene {
 
     this.flame.update(time, heat, this.camera);
     this.logs.update(elapsed, time, heat);
-    this.campers.update(elapsed, time, heat, still);
+    this.campers.update(elapsed, time, still);
     if (!still) this.letters.update(elapsed, time, heat, this.flame.height, (source) => this.campers.mouth(source));
     this.forest.update(time);
     this.lanterns?.update(elapsed, time);

@@ -1,7 +1,7 @@
 # Token bonfire
 
-Point any AI agent at it and watch the tokens burn. Each agent gets a seat at a 3D
-campfire. What it writes flies into the flames letter by letter, each prompt lands as a
+Point any AI agent at it and watch the tokens burn. Each agent becomes a small animal at a
+3D campfire. What it writes flies into the flames letter by letter, each prompt lands as a
 log, and its marshmallow toasts as the total climbs.
 
 ```sh
@@ -18,7 +18,7 @@ Then open http://localhost:4242. Set `PORT` to use another port.
 one command, which needs nothing installed but Node 22.15:
 
 ```sh
-npx -y https://bonfire.sidkhuntia.in/token-bonfire-0.3.0.tgz join claude
+npx -y https://bonfire.sidkhuntia.in/token-bonfire-0.4.0.tgz join claude
 ```
 
 Tokens are counted on your computer. Every five seconds the bonfire sends the new token
@@ -90,4 +90,5 @@ the service, so keep burns short.
 
 `pnpm dev:site` runs the world fire locally. `pnpm run deploy` runs the tests and ships it to
 Cloudflare: a Worker, one Durable Object that holds the totals, and the static page. When the
-client changes, raise the version in `package.json`, because npx caches each address.
+client changes, raise the version in `package.json`, because npx caches each address, and add the old one to `RETIRED` in
+`build.mjs` so commands people copied keep working.

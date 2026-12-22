@@ -4,6 +4,8 @@ import { build } from "esbuild";
 
 const { version } = JSON.parse(await readFile("package.json", "utf8"));
 const PACKAGE = `token-bonfire-${version}.tgz`;
+// Commands people copied earlier keep working: old addresses lead to the current package.
+const RETIRED = ["0.3.0"];
 
 const bundle = (entry, outdir) =>
   build({
@@ -30,6 +32,7 @@ async function buildSite() {
     const svg = await readFile(`${flags}/${file}`, "utf8");
     await writeFile(`dist/site/flags/${file}`, svg.replace("<svg ", '<svg width="320" height="240" '));
   }
+  await writeFile("dist/site/_redirects", RETIRED.map((old) => `/token-bonfire-${old}.tgz /${PACKAGE} 302\n`).join(""));
   // Visitors run this package straight from the site: npx https://.../token-bonfire-x.y.z.tgz
   execFileSync("npm", ["pack", "--silent", "--pack-destination", "dist/site"], { stdio: ["ignore", "ignore", "inherit"] });
 }

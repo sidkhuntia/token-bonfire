@@ -7,7 +7,8 @@ import { join } from "node:path";
 import { after, before, test } from "node:test";
 import { Hearth } from "../src/hearth.js";
 import { loadCamper, Sharing } from "../src/share.js";
-import { nameFor } from "../worker/names.js";
+import { KINDS, kindFor } from "../public/kinds.js";
+import { LAST, nameFor } from "../worker/names.js";
 import { Allowance, parseReport } from "../worker/report.js";
 
 const PORT = 8799;
@@ -137,6 +138,12 @@ test("allowances cap a flood and refill with time", () => {
   assert.equal(allowance.take("a", 700, 0), 300);
   assert.equal(allowance.take("b", 700, 0), 700);
   assert.equal(allowance.take("a", 700, 30_000), 500);
+});
+
+test("every camper name has an animal to match", () => {
+  assert.deepEqual(LAST.filter((name) => !KINDS[name]), []);
+  assert.equal(kindFor("Toasty Otter", 3), "Otter");
+  assert.equal(kindFor("Claude Code", 0), "Fox");
 });
 
 test("reports are checked and names stay the same", () => {
