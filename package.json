@@ -1,0 +1,13 @@
+{
+  "name": "token-bonfire",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A campfire that burns free OpenCode tokens. The flames are made of what the models write.",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node src/server.js",
+    "demo": "node src/server.js --demo",
+    "test": "node --test"
+  }
+}

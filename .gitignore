@@ -1,0 +1,4 @@
+node_modules/
+.opencode-home/
+.DS_Store
+.env*
