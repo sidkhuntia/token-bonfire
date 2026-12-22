@@ -76,7 +76,7 @@ export async function launchOpenCode(home) {
     if (failure) throw failure;
     if (Date.now() > deadline) {
       child.kill();
-      throw new Error("OpenCode did not start within 20 seconds.");
+      throw new Error("OpenCode did not list any free models within 20 seconds. Check your connection.");
     }
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
@@ -105,10 +105,10 @@ export class OpenCodeClient {
     return text ? JSON.parse(text).data : undefined;
   }
 
+  /** The server answers before its model list has loaded, so wait for both. */
   async ready() {
     try {
-      await this.#request("GET", "/api/agent");
-      return true;
+      return (await this.freeModels()).length > 0;
     } catch {
       return false;
     }
