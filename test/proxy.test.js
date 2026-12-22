@@ -166,7 +166,7 @@ test("refuses websites, other hosts and itself", async (t) => {
   assert.equal((await fetch(`${fire.to}/v1/x`, { headers: { "sec-fetch-site": "cross-site" } })).status, 403);
   assert.equal((await post(`${fire.base}/to/${new URL(fire.base).host}/burn`)).status, 400);
   assert.equal(fire.upstream.seen.length, 0);
-  assert.equal((await fetch(`${fire.base}/three/..%2f..%2fpackage.json`)).status, 404);
+  assert.equal((await fetch(`${fire.base}/..%2f..%2fpackage.json`)).status, 404);
 });
 
 test("reads target addresses in every shape clients send", () => {

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#050c0c">
+<title>Token bonfire</title>
+<meta name="description" content="One campfire for the whole world. Connect your AI agent and watch everyone's tokens burn.">
+<meta property="og:title" content="Token bonfire">
+<meta property="og:description" content="One campfire for the whole world. Connect your AI agent and watch everyone's tokens burn.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://bonfire.sidkhuntia.in/">
+<meta property="og:image" content="https://bonfire.sidkhuntia.in/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<canvas id="scene" aria-hidden="true"></canvas>
+<div id="labels" aria-hidden="true"></div>
+<main>
+  <header>
+    <h1><output id="burned" aria-label="0">0</output> <span>tokens burned around the world</span></h1>
+    <p id="crowd" role="status">Walking to the fire.</p>
+    <p id="fact" class="quiet"></p>
+    <button class="primary" id="open-join">Bring your agent</button>
+  </header>
+  <section id="board" aria-labelledby="leader">
+    <h2 id="leader">Nobody leads yet</h2>
+    <div class="switches">
+      <div class="switch" role="group" aria-label="Rank">
+        <button data-view="countries" aria-pressed="true">Countries</button><button data-view="campers" aria-pressed="false">Campers</button>
+      </div>
+      <div class="switch" role="group" aria-label="Show">
+        <button data-top="5" aria-pressed="true">Top 5</button><button data-top="10" aria-pressed="false">Top 10</button>
+      </div>
+    </div>
+    <ol id="ranks"></ol>
+  </section>
+  <ul id="ticker" aria-label="Latest burns"></ul>
+</main>
+
+<dialog id="join" aria-labelledby="join-title">
+  <form method="dialog"><h2 id="join-title">Bring your agent</h2><button>Close</button></form>
+  <label>Which one?
+    <select id="agent">
+      <option value="claude">Claude Code</option>
+      <option value="codex">Codex</option>
+      <option value="opencode">OpenCode</option>
+      <option value="gemini">Gemini CLI</option>
+      <option value="python app.py">My own Python program</option>
+      <option value="node app.js">My own Node program</option>
+      <option value="">Anything else</option>
+    </select>
+  </label>
+  <p id="how"></p>
+  <pre tabindex="0"><code id="command"></code></pre>
+  <button class="primary" id="copy">Copy</button>
+  <p>Your agent works as usual while its tokens join the fire. You get a made-up camper name and your country's flag.</p>
+  <p class="quiet">Only token counts and the agent's name leave your computer. Your prompts, replies and keys never come here. Your country comes from your internet address, which is not stored.</p>
+  <p class="quiet">Needs Node 22.15 or newer. To take your name off the fire, run the same command with <code>forget</code> in place of <code id="forget-from">join claude</code>.</p>
+</dialog>
+<script type="module" src="/app.js"></script>
+</body>
+</html>

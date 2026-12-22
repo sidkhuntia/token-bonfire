@@ -1,12 +1,10 @@
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
-import { dirname, extname, join, normalize } from "node:path";
-import { fileURLToPath } from "node:url";
+import { extname, join, normalize } from "node:path";
 import { LIMITS } from "./furnace.js";
 import { forward, parseTarget } from "./proxy.js";
 
-const PUBLIC = join(import.meta.dirname, "..", "public");
-const THREE = join(dirname(fileURLToPath(import.meta.resolve("three"))), "..");
+const PUBLIC = join(import.meta.dirname, "..", "dist", "local");
 const TYPES = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
@@ -40,7 +38,7 @@ export function parseBurn(body) {
 
 /**
  * `loop` starts OpenCode the first time someone asks for the free models:
- * { furnace(), models() } or null when the loop is unavailable.
+ * { furnace, models() }. Leave it out to serve only the proxy and the page.
  */
 export function createApp({ hearth, loop, demo = false }) {
   const viewers = new Set();
@@ -65,6 +63,7 @@ export function createApp({ hearth, loop, demo = false }) {
 
   let furnace = null;
   const useLoop = async () => {
+    if (!loop) throw new Error("The free model loop is not available here.");
     const { furnace: next, models } = await loop();
     if (next !== furnace) {
       furnace = next;
@@ -153,14 +152,11 @@ export function createApp({ hearth, loop, demo = false }) {
 }
 
 async function sendFile(pathname, response, reply) {
-  const vendored = pathname.startsWith("/three/");
-  // The page builds its connect commands with the same code as the launcher.
-  const root = vendored ? THREE : pathname === "/agents.js" ? import.meta.dirname : PUBLIC;
-  const path = pathname === "/" ? "index.html" : normalize(pathname.slice(vendored ? "/three/".length : 1));
+  const path = pathname === "/" ? "index.html" : normalize(pathname.slice(1));
   const type = TYPES[extname(path)];
   if (!type || path.startsWith("..")) return reply(404, { error: "Not found." });
   try {
-    const body = await readFile(join(root, path));
+    const body = await readFile(join(PUBLIC, path));
     response.writeHead(200, { "content-type": type, "cache-control": "no-cache" });
     response.end(body);
   } catch {

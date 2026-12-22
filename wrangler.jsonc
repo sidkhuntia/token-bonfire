@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "token-bonfire",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-01",
+  "routes": [{ "pattern": "bonfire.sidkhuntia.in", "custom_domain": true }],
+  "workers_dev": false,
+  "assets": { "directory": "dist/site", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "durable_objects": { "bindings": [{ "name": "CAMPFIRE", "class_name": "Campfire" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Campfire"] }],
+  // Each running bonfire reports about 12 times a minute while tokens burn.
+  "ratelimits": [{ "name": "REPORTS", "namespace_id": "7401", "simple": { "limit": 150, "period": 60 } }],
+  "observability": { "enabled": true }
+}

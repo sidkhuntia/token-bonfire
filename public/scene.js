@@ -7,6 +7,7 @@ import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js"
 import { Campers } from "./campers.js";
 import { Flame } from "./flame.js";
 import { Forest } from "./forest.js";
+import { Lanterns } from "./lanterns.js";
 import { Letters } from "./letters.js";
 import { Logs } from "./logs.js";
 
@@ -23,7 +24,9 @@ export class Scene {
   #slowFrames = 0;
   #ratio = Math.min(devicePixelRatio, 2);
 
-  constructor(canvas) {
+  /** `world` strings up country lanterns and leaves room for the leaderboard on the right. */
+  constructor(canvas, { world = false } = {}) {
+    this.world = world;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.05;
@@ -45,6 +48,8 @@ export class Scene {
     this.flame = new Flame();
     this.letters = new Letters();
     this.campers = new Campers();
+    this.lanterns = world ? new Lanterns(innerWidth <= 860 ? { strings: 1, perString: 7, shift: 0 } : { strings: 2, perString: 5, shift: 1 }) : null;
+    if (this.lanterns) this.scene.add(this.lanterns.group);
     this.scene.add(this.forest.group, this.logs.group, this.campers.group, this.flame.mesh, this.letters.mesh, this.letters.embers);
 
     this.scene.add(new THREE.HemisphereLight(0x4d7888, 0x101610, 1.25));
@@ -79,6 +84,14 @@ export class Scene {
     this.campers.sync(sources);
   }
 
+  setCountries(countries) {
+    this.lanterns?.sync(countries);
+  }
+
+  colour(source) {
+    return this.campers.colour(source);
+  }
+
   write(source, text) {
     this.letters.feed(source, text);
   }
@@ -105,6 +118,8 @@ export class Scene {
     const direction = this.camera.position.lengthSq() ? this.camera.position.clone().sub(this.controls.target).normalize() : new THREE.Vector3(0.22, 0.27, 1).normalize();
     this.controls.target.set(0, narrow ? 1.1 : 1.45, 0);
     this.camera.position.copy(this.controls.target).addScaledVector(direction, distance);
+    if (this.world && innerWidth > 860) this.camera.setViewOffset(innerWidth, innerHeight, 95, 0, innerWidth, innerHeight);
+    else this.camera.clearViewOffset();
     this.camera.updateProjectionMatrix();
     this.#applyRatio();
   }
@@ -144,6 +159,7 @@ export class Scene {
     this.campers.update(elapsed, time, heat, still);
     if (!still) this.letters.update(elapsed, time, heat, this.flame.height, (source) => this.campers.mouth(source));
     this.forest.update(time);
+    this.lanterns?.update(elapsed, time);
 
     this.light.intensity = (6 + 40 * heat) * flicker;
     this.light.position.set(Math.sin(time * 5.3) * 0.12, 1.15 + heat * 0.7 + Math.sin(time * 8.9) * 0.06, Math.cos(time * 6.1) * 0.12);

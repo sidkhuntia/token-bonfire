@@ -1,5 +1,5 @@
-import { connect } from "/agents.js";
-import { COLOURS } from "./campers.js";
+import { connect } from "../src/agents.js";
+import { drawLabels } from "./labels.js";
 import { Scene } from "./scene.js";
 
 const $ = (id) => document.getElementById(id);
@@ -72,7 +72,7 @@ function renderSources() {
   }
   fire.sources.forEach((source, index) => {
     const [dot, name, tokens, detail] = rows.children[index].children;
-    dot.style.setProperty("--colour", COLOURS[Math.min(source.id, 7) % COLOURS.length]);
+    dot.style.setProperty("--colour", scene?.colour(source.id) ?? "#ffa24a");
     setText(name, source.name);
     const total = number.format(source.input + source.output + source.cacheRead + source.cacheWrite);
     setText(tokens, source.estimated ? `about ${total}` : total);
@@ -85,18 +85,7 @@ function animate() {
   shown += (fire.burned - shown) * 0.12;
   if (Math.abs(fire.burned - shown) < 1) shown = fire.burned;
   setText($("burned"), number.format(Math.round(shown)));
-  const labels = scene?.labels() ?? [];
-  const holder = $("labels");
-  while (holder.children.length < labels.length) holder.append(document.createElement("div"));
-  labels.forEach(({ name, active, x, y, visible }, index) => {
-    const label = holder.children[index];
-    setText(label, name);
-    label.hidden = !visible;
-    label.classList.toggle("active", active);
-    const half = label.offsetWidth / 2 + 8;
-    const inside = Math.min(innerWidth - half, Math.max(half, x));
-    label.style.transform = `translate(${inside.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
-  });
+  drawLabels($("labels"), scene?.labels() ?? []);
 }
 
 // Connecting an agent

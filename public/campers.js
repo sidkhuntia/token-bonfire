@@ -1,6 +1,7 @@
 import * as THREE from "three";
+import { flagTexture } from "./flags.js";
 
-export const COLOURS = ["#f2a65a", "#6fc3a6", "#8fb4e8", "#e58f8f", "#c9d86a", "#c79be0", "#e9d9b8", "#5fb6c9"];
+const COLOURS = ["#f2a65a", "#6fc3a6", "#8fb4e8", "#e58f8f", "#c9d86a", "#c79be0", "#e9d9b8", "#5fb6c9"];
 const SEATS = 8;
 const DISTANCE = 3.05;
 // Angles from the far side of the fire, where faces point at the camera. Sides fill
@@ -12,6 +13,9 @@ const eye = new THREE.SphereGeometry(0.036, 10, 8);
 const stump = new THREE.CylinderGeometry(0.36, 0.42, 0.3, 14);
 const stick = new THREE.CylinderGeometry(0.014, 0.02, 1.5, 6);
 const mallow = new THREE.CapsuleGeometry(0.075, 0.07, 6, 12);
+const pole = new THREE.CylinderGeometry(0.016, 0.02, 1.35, 6);
+const cloth = new THREE.PlaneGeometry(0.52, 0.39, 10, 1);
+cloth.translate(0.27, 0, 0);
 const eyeMaterial = new THREE.MeshStandardMaterial({ color: 0x0c0a08, roughness: 0.25 });
 const woodMaterial = new THREE.MeshStandardMaterial({ color: 0x4a3524, roughness: 1 });
 const RAW = new THREE.Color("#f6ead6");
@@ -32,16 +36,29 @@ export class Campers {
 
   sync(sources) {
     for (const source of sources) {
-      if (!this.#campers.has(source.id) && this.#campers.size < SEATS) this.#campers.set(source.id, this.#sit(source));
+      if (!this.#campers.has(source.id)) {
+        const seat = this.#freeSeat();
+        if (seat >= 0) this.#campers.set(source.id, this.#sit(source, seat));
+      }
       const camper = this.#campers.get(source.id);
       if (!camper) continue;
       camper.active = source.active > 0;
-      camper.burned = source.input + source.output + source.cacheRead + source.cacheWrite;
+      camper.burned = source.burned ?? source.input + source.output + source.cacheRead + source.cacheWrite;
     }
+    const present = new Set(sources.map((source) => source.id));
+    for (const [id, camper] of this.#campers) camper.leaving = !present.has(id);
   }
 
-  #sit({ name }) {
-    const index = this.#campers.size;
+  #freeSeat() {
+    const taken = new Set([...this.#campers.values()].map((camper) => camper.index));
+    return ANGLES.findIndex((_, index) => !taken.has(index));
+  }
+
+  colour(source) {
+    return this.#seatOf(source)?.colour ?? COLOURS[0];
+  }
+
+  #sit({ name, flag }, index) {
     const angle = Math.PI + ANGLES[index];
     const root = new THREE.Group();
     root.position.set(Math.sin(angle) * DISTANCE, 0, Math.cos(angle) * DISTANCE);
@@ -72,9 +89,19 @@ export class Campers {
     rod.add(wood, sweet);
     person.add(rod);
     root.add(seat, person);
+    if (flag) {
+      const staff = new THREE.Mesh(pole, woodMaterial);
+      staff.position.set(-0.62, 0.67, -0.12);
+      const banner = new THREE.Mesh(cloth.clone(), new THREE.MeshStandardMaterial({ map: flagTexture(flag), emissiveMap: flagTexture(flag), emissive: 0xffffff, emissiveIntensity: 0.28, side: THREE.DoubleSide, roughness: 0.9 }));
+      banner.position.set(-0.62, 1.16, -0.12);
+      // Turn the flag to the camera's side of the camp, so it never reads backwards.
+      banner.rotation.y = -root.rotation.y;
+      root.add(staff, banner);
+      root.userData.banner = banner;
+    }
     root.traverse((part) => part.isMesh && (part.castShadow = part.receiveShadow = true));
     this.group.add(root);
-    return { name, root, person, skin, eyes, rod, sweet, active: false, burned: 0, energy: 0, joined: 0, phase: index * 1.7, colour: COLOURS[index % COLOURS.length] };
+    return { index, leaving: false, name, root, person, skin, eyes, rod, sweet, active: false, burned: 0, energy: 0, joined: 0, phase: index * 1.7, colour: COLOURS[index % COLOURS.length] };
   }
 
   seat(source) {
@@ -88,8 +115,19 @@ export class Campers {
   }
 
   update(elapsed, time, heat, still) {
-    for (const camper of this.#campers.values()) {
-      camper.joined = Math.min(1, camper.joined + elapsed * 2.2);
+    for (const [id, camper] of this.#campers) {
+      camper.joined = Math.min(1, camper.joined + elapsed * (camper.leaving ? -2.2 : 2.2));
+      if (camper.joined <= 0) {
+        this.group.remove(camper.root);
+        this.#campers.delete(id);
+        continue;
+      }
+      const { banner } = camper.root.userData;
+      if (banner && !still) {
+        const { position } = banner.geometry.attributes;
+        for (let i = 0; i < position.count; i++) position.setZ(i, Math.sin(time * 4 + camper.phase - position.getX(i) * 9) * 0.06 * position.getX(i) * 2);
+        position.needsUpdate = true;
+      }
       camper.energy += ((camper.active ? 1 : 0) - camper.energy) * (1 - Math.exp(-elapsed * 5));
       const { energy, phase, person, skin, eyes, rod } = camper;
       const pop = 1 - (1 - camper.joined) ** 3;
@@ -113,7 +151,7 @@ export class Campers {
   labels(camera, width, height) {
     const point = new THREE.Vector3();
     return [...this.#campers.values()].map(({ name, root, colour, active }) => {
-      point.set(root.position.x, 1.62, root.position.z).project(camera);
+      point.set(root.position.x, root.userData.banner ? 1.72 : 1.62, root.position.z).project(camera);
       return { name, colour, active, x: ((point.x + 1) / 2) * width, y: ((1 - point.y) / 2) * height, visible: point.z < 1 };
     });
   }

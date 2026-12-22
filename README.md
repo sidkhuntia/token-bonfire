@@ -12,6 +12,23 @@ pnpm start    # the real thing
 
 Then open http://localhost:4242. Set `PORT` to use another port.
 
+## The world fire
+
+[bonfire.sidkhuntia.in](https://bonfire.sidkhuntia.in) is one shared fire for everyone. Join with
+one command, which needs nothing installed but Node 22.15:
+
+```sh
+npx -y https://bonfire.sidkhuntia.in/token-bonfire-0.3.0.tgz join claude
+```
+
+Tokens are counted on your computer. Every five seconds the bonfire sends the new token
+counts, the agent's name and a random ID kept in `~/.token-bonfire/camper.json`. It never
+sends prompts, replies, keys or model names. The site gets your country from Cloudflare and
+does not store your address. `bonfire forget` removes you; your tokens stay in your
+country's total. Counts are self-reported, so treat the leaderboard as a game.
+
+`bonfire join` with no agent opens the local page and shares whatever you connect to it.
+
 ## Connect something
 
 **Connect an agent** on the page gives you a command to copy. Or use the launcher from a
@@ -68,3 +85,9 @@ needs OpenCode installed. It runs in its own home, `~/.token-bonfire`, without y
 keys or `AGENTS.md`, so it can't spend credits. It stops at the budget, at OpenCode's free
 limit, or when you close the page. OpenCode's terms forbid putting an unreasonable load on
 the service, so keep burns short.
+
+## Working on the site
+
+`pnpm dev:site` runs the world fire locally. `pnpm run deploy` runs the tests and ships it to
+Cloudflare: a Worker, one Durable Object that holds the totals, and the static page. When the
+client changes, raise the version in `package.json`, because npx caches each address.
