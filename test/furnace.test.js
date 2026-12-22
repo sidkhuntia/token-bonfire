@@ -1,13 +1,15 @@
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import { test } from "node:test";
-import { FakeOpenCode } from "../src/fake-opencode.js";
+import { FakeOpenCode } from "./fake-opencode.js";
 import { Furnace } from "../src/furnace.js";
+import { Hearth } from "../src/hearth.js";
 import { createApp, parseStart } from "../src/server.js";
 
 function setup(t, fake = {}, options = {}) {
   const client = new FakeOpenCode({ delayMs: 1, wordsPerReply: 40, ...fake });
-  const furnace = new Furnace(client, { retryMs: 1, ...options });
+  const hearth = new Hearth();
+  const furnace = new Furnace(client, hearth, { retryMs: 1, ...options });
   const abort = new AbortController();
   (async () => {
     for await (const event of client.events(abort.signal)) furnace.handle(event);
@@ -16,7 +18,7 @@ function setup(t, fake = {}, options = {}) {
     furnace.stop();
     abort.abort();
   });
-  return { client, furnace };
+  return { client, furnace, hearth };
 }
 
 async function untilOut(furnace) {
@@ -24,21 +26,22 @@ async function untilOut(furnace) {
 }
 
 test("loops until the budget is spent, then stops prompting", async (t) => {
-  const { client, furnace } = setup(t);
+  const { client, furnace, hearth } = setup(t);
   furnace.start({ models: ["a"], lanes: 2, budget: 3_000 });
   await untilOut(furnace);
   assert.equal(furnace.ending.reason, "budget");
   assert.ok(furnace.burned >= 3_000 && furnace.burned < 4_000, `burned ${furnace.burned}`);
   assert.ok(furnace.replies > 2);
+  assert.equal(hearth.snapshot().burned, furnace.burned);
   const prompts = client.prompts.length;
   await new Promise((resolve) => setTimeout(resolve, 60));
   assert.equal(client.prompts.length, prompts);
 });
 
 test("feeds the end of each story into the next prompt", async (t) => {
-  const { client, furnace } = setup(t);
+  const { client, furnace, hearth } = setup(t);
   let story = "";
-  furnace.on("text", ({ text }) => (story += text));
+  hearth.on("text", ({ text }) => (story += text));
   furnace.start({ models: ["a"], lanes: 1, budget: 1_500 });
   await untilOut(furnace);
   const seed = client.prompts[1].match(/"(.+)"$/)[1];
@@ -80,9 +83,9 @@ test("a silent model counts as a failure", async (t) => {
 });
 
 test("stopping interrupts replies, deletes sessions and keeps the count", async (t) => {
-  const { client, furnace } = setup(t, { wordsPerReply: 4_000 });
+  const { client, furnace, hearth } = setup(t, { wordsPerReply: 4_000 });
   furnace.start({ models: ["a"], lanes: 3, budget: 100_000 });
-  while (furnace.burned < 100) await once(furnace, "text");
+  while (furnace.burned < 100) await once(hearth, "text");
   furnace.stop();
   const burned = furnace.burned;
   await new Promise((resolve) => setTimeout(resolve, 30));
@@ -100,16 +103,16 @@ test("start options are validated", () => {
 });
 
 test("other websites cannot light the fire", async (t) => {
-  const { client, furnace } = setup(t);
-  const server = createApp({ client, furnace, demo: true });
+  const { client, furnace, hearth } = setup(t);
+  const server = createApp({ hearth, loop: async () => ({ furnace, models: () => client.freeModels() }) });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   t.after(() => server.close());
   const url = `http://127.0.0.1:${server.address().port}`;
   const body = JSON.stringify({ model: "all", lanes: 1, budget: 5_000 });
-  const foreign = await fetch(`${url}/start`, { method: "POST", body, headers: { origin: "https://evil.example" } });
+  const foreign = await fetch(`${url}/loop/start`, { method: "POST", body, headers: { origin: "https://evil.example" } });
   assert.equal(foreign.status, 403);
   assert.equal(furnace.burning, false);
-  const own = await fetch(`${url}/start`, { method: "POST", body, headers: { origin: url } });
+  const own = await fetch(`${url}/loop/start`, { method: "POST", body, headers: { origin: url } });
   assert.equal(own.status, 200);
   assert.equal(furnace.burning, true);
 });

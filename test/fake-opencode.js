@@ -5,7 +5,7 @@ const WORDS =
 
 /**
  * Stands in for OpenCodeClient without touching the network. It sends the same
- * events a real OpenCode server does. Used by `pnpm demo` and the tests.
+ * events a real OpenCode server does. Used by the tests.
  */
 export class FakeOpenCode {
   #listeners = new Set();

@@ -2,40 +2,39 @@ import { EventEmitter } from "node:events";
 
 export const LIMITS = { lanes: 4, minBudget: 1_000, maxBudget: 1_000_000 };
 
-export const OPENERS = [
+const OPENERS = [
   "The last lighthouse keeper found a letter addressed to the fog.",
   "Every night at nine, the town's only vending machine asked for forgiveness.",
   "The mapmaker swore the river had moved since breakfast.",
   "Nobody had told the understudy that the play was real.",
 ];
-const CHARS_PER_TOKEN = 4;
 const MAX_FAILURES_PER_MODEL = 2;
+const SOURCE = "Story loop";
 
 const prompt = (line) =>
   `Continue this campfire story for at least 1,500 words. Do not end it; stop mid-adventure. Pick up right after this line:\n\n"${line}"`;
 
 const lastLine = (text) => text.trim().split(/(?<=[.!?]["”’]?)\s+/).at(-1)?.slice(-300);
 
-const totalOf = (tokens) =>
-  tokens.input + tokens.output + tokens.reasoning + tokens.cache.read + tokens.cache.write;
-
 /**
  * Runs the loop: each log asks a model for a story, then feeds the story's last
  * line back in as the next prompt. The fire goes out when the budget is spent,
  * OpenCode reports its free limit, or someone stops it.
  *
- * Emits "text" ({ lane, text }) and "change".
+ * Every reply is metered by the hearth. Emits "change" when the loop's state does.
  */
 export class Furnace extends EventEmitter {
   #client;
+  #hearth;
   #stallMs;
   #retryMs;
   #rounds = new Map();
   #run = 0;
 
-  constructor(client, { stallMs = 60_000, retryMs = 2_000 } = {}) {
+  constructor(client, hearth, { stallMs = 60_000, retryMs = 2_000 } = {}) {
     super();
     this.#client = client;
+    this.#hearth = hearth;
     this.#stallMs = stallMs;
     this.#retryMs = retryMs;
     this.limitedUntil = 0;
@@ -54,11 +53,10 @@ export class Furnace extends EventEmitter {
     this.lanes = [];
   }
 
-  /** Tokens reported by OpenCode, plus an estimate for replies still streaming. */
   get burned() {
     let burned = this.settled;
-    for (const round of this.#rounds.values()) burned += round.chars / CHARS_PER_TOKEN;
-    return Math.round(burned);
+    for (const round of this.#rounds.values()) burned += round.call.burned;
+    return burned;
   }
 
   snapshot() {
@@ -85,13 +83,13 @@ export class Furnace extends EventEmitter {
 
   #finish(run, ending) {
     if (!this.burning || run !== this.#run) return;
-    // Settle estimates first: interrupted replies never report their usage.
     this.settled = this.burned;
     this.burning = false;
     this.endedAt = Date.now();
     this.ending = ending;
     for (const [sessionID, round] of this.#rounds) {
       this.#rounds.delete(sessionID);
+      round.call.close({ complete: false });
       this.#client.interrupt(sessionID).catch(() => {});
       round.resolve({ stopped: true });
     }
@@ -138,7 +136,7 @@ export class Furnace extends EventEmitter {
             resolve({ error: `${model} stopped responding.` });
           }, this.#stallMs);
         };
-        this.#rounds.set(sessionID, { lane, chars: 0, text: "", resolve, touch });
+        this.#rounds.set(sessionID, { call: this.#hearth.open({ source: SOURCE, model }), text: "", resolve, touch });
         touch();
       });
       await this.#client.prompt(sessionID, text);
@@ -149,7 +147,8 @@ export class Furnace extends EventEmitter {
       clearTimeout(stall);
       const round = this.#rounds.get(sessionID);
       if (round) {
-        this.settled += Math.round(round.chars / CHARS_PER_TOKEN);
+        round.call.close();
+        this.settled += round.call.burned;
         this.#rounds.delete(sessionID);
       }
       if (sessionID) this.#client.deleteSession(sessionID).catch(() => {});
@@ -167,13 +166,16 @@ export class Furnace extends EventEmitter {
         round.text += data.delta;
       // falls through
       case "session.reasoning.delta":
-        round.chars += data.delta.length;
-        this.emit("text", { lane: round.lane, text: data.delta });
+        round.call.text(data.delta);
         this.#checkBudget();
         break;
       case "session.step.ended":
-        this.settled += totalOf(data.tokens);
-        round.chars = 0;
+        round.call.usage({
+          input: data.tokens.input,
+          output: data.tokens.output + data.tokens.reasoning,
+          cacheRead: data.tokens.cache.read,
+          cacheWrite: data.tokens.cache.write,
+        });
         this.#checkBudget();
         break;
       case "session.retry.scheduled":

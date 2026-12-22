@@ -1,13 +1,25 @@
 {
   "name": "token-bonfire",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
-  "description": "A campfire that burns free OpenCode tokens. The flames are made of what the models write.",
-  "engines": { "node": ">=22" },
+  "description": "Point any AI agent at it and watch the tokens burn.",
+  "bin": {
+    "bonfire": "src/cli.js"
+  },
+  "files": [
+    "src",
+    "public"
+  ],
+  "engines": {
+    "node": ">=22.15"
+  },
   "scripts": {
-    "start": "node src/server.js",
-    "demo": "node src/server.js --demo",
-    "test": "node --test"
+    "start": "node src/cli.js",
+    "demo": "node src/cli.js --demo",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "three": "0.188.0"
   }
 }

@@ -2,37 +2,70 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <title>Token bonfire</title>
 <link rel="icon" href="/icon.svg">
 <link rel="stylesheet" href="/style.css">
+<script type="importmap">
+{ "imports": { "three": "/three/build/three.module.js", "three/addons/": "/three/examples/jsm/" } }
+</script>
 </head>
 <body>
-<canvas id="fire" aria-hidden="true"></canvas>
-<main>
-  <header>
-    <h1><output id="burned">0</output> <span>tokens burned</span></h1>
-    <p id="status" role="status">Warming up.</p>
-    <p id="rate"></p>
-  </header>
-  <div id="logs" aria-hidden="true"></div>
-  <form id="controls">
-    <label class="model">Fuel <select id="model" disabled><option>Loading models</option></select></label>
-    <label>Logs
-      <select id="lanes"><option>1</option><option selected>2</option><option>3</option><option>4</option></select>
-    </label>
+<canvas id="scene" aria-hidden="true"></canvas>
+<div id="labels" aria-hidden="true"></div>
+<header>
+  <h1><output id="burned">0</output> <span>tokens burned</span></h1>
+  <p id="status" role="status">Warming up.</p>
+  <p id="breakdown"></p>
+</header>
+<nav>
+  <button class="primary" id="open-connect">Connect an agent</button>
+  <button id="open-loop">Burn free models</button>
+</nav>
+<ul id="sources" aria-label="Agents at the fire"></ul>
+
+<dialog id="connect" aria-labelledby="connect-title">
+  <form method="dialog"><h2 id="connect-title">Connect an agent</h2><button aria-label="Close">Close</button></form>
+  <label>What are you connecting?
+    <select id="agent">
+      <option value="claude">Claude Code</option>
+      <option value="codex">Codex</option>
+      <option value="opencode">OpenCode</option>
+      <option value="gemini">Gemini CLI</option>
+      <option value="sdk">An OpenAI, Anthropic or Google SDK</option>
+      <option value="address">Any other API or app</option>
+      <option value="report">A script that counts its own tokens</option>
+    </select>
+  </label>
+  <label id="address-field" hidden>Its API address
+    <input id="address" value="https://openrouter.ai/api/v1" spellcheck="false" autocomplete="off" inputmode="url">
+  </label>
+  <p id="how"></p>
+  <pre tabindex="0"><code id="command"></code></pre>
+  <button class="primary" id="copy">Copy</button>
+  <p id="note" class="quiet"></p>
+  <p id="arrival" role="status"></p>
+</dialog>
+
+<dialog id="loop" aria-labelledby="loop-title">
+  <form method="dialog"><h2 id="loop-title">Burn free models</h2><button aria-label="Close">Close</button></form>
+  <p>OpenCode's free models write campfire stories in a loop until the budget is gone.</p>
+  <label>Model <select id="model" disabled><option>Loading models</option></select></label>
+  <div class="pair">
+    <label>Stories at once <select id="lanes"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label>
     <label>Budget
       <select id="budget">
-        <option value="10000">10,000 tokens</option>
-        <option value="50000" selected>50,000 tokens</option>
+        <option value="10000" selected>10,000 tokens</option>
+        <option value="50000">50,000 tokens</option>
         <option value="250000">250,000 tokens</option>
         <option value="1000000">1,000,000 tokens</option>
       </select>
     </label>
-    <button id="toggle" disabled>Light the fire</button>
-  </form>
-</main>
+  </div>
+  <button class="primary" id="toggle" disabled>Start burning</button>
+  <p id="loop-status" role="status"></p>
+</dialog>
 <script type="module" src="/app.js"></script>
 </body>
 </html>
