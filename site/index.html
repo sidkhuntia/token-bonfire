@@ -49,10 +49,17 @@
       <option value="">Anything else</option>
     </select>
   </label>
+  <label id="mode-field">How should it burn?
+    <select id="mode">
+      <option value="burn">Non-stop, on its own</option>
+      <option value="join">Only while I work</option>
+    </select>
+  </label>
   <p id="how"></p>
   <pre tabindex="0"><code id="command"></code></pre>
   <button class="primary" id="copy">Copy</button>
-  <p>Your agent works as usual while its tokens join the fire. You get a made-up camper name and your country's flag.</p>
+  <p id="what"></p>
+  <p>You get a made-up camper name and your country's flag.</p>
   <p class="quiet">Only token counts and the agent's name leave your computer. Your prompts, replies and keys never come here. Your country comes from your internet address, which is not stored.</p>
   <p class="quiet">Needs Node 22.15 or newer. To take your name off the fire, run the same command with <code>forget</code> in place of <code id="forget-from">join claude</code>.</p>
 </dialog>

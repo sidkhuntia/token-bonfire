@@ -188,13 +188,19 @@ for (const button of document.querySelectorAll(".switch button")) {
 
 function drawJoin() {
   const program = $("agent").value;
-  const join = ["join", program].filter(Boolean).join(" ");
-  setText($("how"), program ? "Run this in your terminal instead of the usual command:" : "Run this, then put http://localhost:4242/to/ in front of your app's API address:");
+  // Only these can be run unattended.
+  const canBurn = program === "claude" || program === "codex";
+  $("mode-field").hidden = !canBurn;
+  const burning = canBurn && $("mode").value === "burn";
+  const join = [burning ? "burn" : "join", program].filter(Boolean).join(" ");
+  setText($("how"), burning ? "Run this in your terminal:" : program ? "Run this in your terminal instead of the usual command:" : "Run this, then put http://localhost:4242/to/ in front of your app's API address:");
+  setText($("what"), burning ? "It writes campfire stories one after another until you press Ctrl+C or reach your usage limit. This spends your real quota, and real money on a pay-per-token API key." : "Your agent works as usual while its tokens join the fire.");
   setText($("command"), `npx -y ${location.origin}/${__PACKAGE__} ${join}`);
   setText($("forget-from"), join);
   setText($("copy"), "Copy");
 }
 $("agent").addEventListener("change", drawJoin);
+$("mode").addEventListener("change", drawJoin);
 $("open-join").addEventListener("click", () => {
   drawJoin();
   $("join").showModal();

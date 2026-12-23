@@ -5,7 +5,7 @@ import { build } from "esbuild";
 const { version } = JSON.parse(await readFile("package.json", "utf8"));
 const PACKAGE = `token-bonfire-${version}.tgz`;
 // Commands people copied earlier keep working: old addresses lead to the current package.
-const RETIRED = ["0.3.0"];
+const RETIRED = ["0.3.0", "0.4.0"];
 
 const bundle = (entry, outdir) =>
   build({

@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 import { spawn } from "node:child_process";
+import { mkdir } from "node:fs/promises";
 import { constants, homedir } from "node:os";
 import { join } from "node:path";
 import { connect } from "./agents.js";
+import { burn, BURNERS, runner } from "./burn.js";
 import { runDemo } from "./demo.js";
 import { Furnace } from "./furnace.js";
 import { Hearth } from "./hearth.js";
@@ -16,10 +18,15 @@ const HELP = `Watch your AI tokens burn.
   bonfire --demo          the same, with made-up agents
   bonfire join            the same, and add your count to the world fire
   bonfire join claude     run one agent and add its count to the world fire
+  bonfire burn claude     burn tokens non-stop for the world fire (also: codex)
   bonfire forget          remove yourself from the world fire
   bonfire claude          run Claude Code through the fire
   bonfire codex           run Codex through the fire (also: opencode, gemini)
   bonfire python app.py   run anything that uses an OpenAI, Anthropic or Google SDK
+
+burn runs on its own until you press Ctrl+C or hit your usage limit. It spends
+your real quota, and real money on a pay-per-token API key. Options after the
+agent's name are passed to it, as in: bonfire burn claude --model haiku
 
 The world fire is at ${WORLD}. It gets token counts, agent names and
 your country, and nothing else.
@@ -104,6 +111,46 @@ async function runForWorld(command, args) {
   launch(command, args, `http://localhost:${server.address().port}`, () => sharing?.leave());
 }
 
+/** Keeps one agent writing, unattended, until Ctrl+C or the provider's limit. */
+async function burnForWorld(command = "claude", extra = []) {
+  if (!Object.hasOwn(BURNERS, command)) {
+    console.error(`bonfire burn works with ${Object.keys(BURNERS).join(" or ")}, not ${command}.`);
+    process.exit(1);
+  }
+  const hearth = new Hearth();
+  const server = createApp({ hearth });
+  await new Promise((resolve, reject) => server.once("error", reject).listen(0, "127.0.0.1", resolve));
+  const sharing = await joinWorld(hearth);
+  // An empty folder, so the agent has no project to read.
+  const cwd = join(homedir(), ".token-bonfire", "work");
+  await mkdir(cwd, { recursive: true });
+
+  const abort = new AbortController();
+  // A second Ctrl+C gives up on the last report and leaves at once.
+  const stop = () => (abort.signal.aborted ? process.exit(130) : abort.abort());
+  for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(signal, stop);
+
+  const wiring = connect(command, BURNERS[command](extra), `http://localhost:${server.address().port}`, process.env);
+  console.log(`Burning with ${command} until you press Ctrl+C or hit your limit. This spends your real quota.`);
+  let ending;
+  try {
+    ending = await burn({
+      run: runner(command, wiring.args, { env: { ...process.env, ...wiring.env }, cwd, signal: abort.signal }),
+      counted: () => hearth.snapshot().burned,
+      signal: abort.signal,
+      log: (message) => console.log(message),
+    });
+  } catch (error) {
+    ending = { reason: "error", message: error.code === "ENOENT" ? `Could not find ${command}. Is it installed?` : error.message };
+  }
+  await sharing?.leave();
+  const total = hearth.snapshot().burned.toLocaleString("en");
+  if (ending.reason === "stopped") console.log(`\nStopped. ${total} tokens burned.`);
+  else if (ending.reason === "limit") console.log(`Your limit is reached. ${total} tokens burned.\n${ending.message}`);
+  else console.error(`The fire went out after ${total} tokens.\n${ending.message}`);
+  process.exit(ending.reason === "error" ? 1 : 0);
+}
+
 async function run(command, args) {
   try {
     await fetch(base, { signal: AbortSignal.timeout(2_000) });
@@ -134,6 +181,7 @@ const [first, ...rest] = process.argv.slice(2);
 if (!first || first === "--demo") light({ demo: first === "--demo" });
 else if (first.startsWith("-") || first === "help") console.log(HELP);
 else if (first === "join") rest.length > 0 ? runForWorld(rest[0], rest.slice(1)) : light({ share: true });
+else if (first === "burn") burnForWorld(rest[0], rest.slice(1));
 else if (first === "forget") {
   forgetCamper().then(
     (known) => console.log(known ? "Done. You are off the world fire." : "You were not on the world fire."),

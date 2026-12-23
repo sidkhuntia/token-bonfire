@@ -1,6 +1,6 @@
 {
   "name": "token-bonfire",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "type": "module",
   "description": "Point any AI agent at it and watch the tokens burn.",

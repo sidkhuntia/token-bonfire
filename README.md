@@ -18,8 +18,16 @@ Then open http://localhost:4242. Set `PORT` to use another port.
 one command, which needs nothing installed but Node 22.15:
 
 ```sh
-npx -y https://bonfire.sidkhuntia.in/token-bonfire-0.4.0.tgz join claude
+npx -y https://bonfire.sidkhuntia.in/token-bonfire-0.5.0.tgz burn claude
 ```
+
+`burn claude` (or `burn codex`) runs on its own: it asks the agent for one long story after
+another until you press Ctrl+C or the provider says you've reached your limit. It spends your
+real quota, and real money on a pay-per-token API key. The agent runs in an empty folder with
+tools, hooks and instruction files off (Codex keeps a read-only sandbox). Options after the
+name go to the agent, for example `burn claude --model haiku`.
+
+To count only the work you do yourself, use `join claude` instead.
 
 Tokens are counted on your computer. Every five seconds the bonfire sends the new token
 counts, the agent's name and a random ID kept in `~/.token-bonfire/camper.json`. It never

@@ -68,6 +68,7 @@ dialog::backdrop { background: transparent; }
 @keyframes slide { from { transform: translateX(40px); opacity: 0; } }
 dialog form { display: flex; align-items: center; justify-content: space-between; }
 label { display: grid; gap: 6px; font-size: 14px; color: var(--quiet); }
+label[hidden] { display: none; }
 select { width: 100%; padding: 0 12px; background: var(--night); border: 1px solid var(--line); }
 pre { padding: 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--night); font: 14px/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; flex-shrink: 0; }
 code { font-family: var(--mono); font-size: 14px; }

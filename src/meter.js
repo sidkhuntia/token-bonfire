@@ -9,16 +9,20 @@ export class Meter {
   #decoder = new StringDecoder("utf8");
   #buffer = "";
   #stream;
+  #unlabelled;
   #onEvent;
 
   /** `onEvent({ text, usage, model })` runs once for each parsed piece. */
   constructor(contentType = "", onEvent) {
     this.#stream = /event-stream|ndjson|jsonl/.test(contentType);
+    this.#unlabelled = !contentType;
     this.#onEvent = onEvent;
   }
 
   write(chunk) {
     this.#buffer += this.#decoder.write(chunk);
+    // ChatGPT streams to Codex without saying so.
+    this.#stream ||= this.#unlabelled && /^(event|data):/.test(this.#buffer);
     if (!this.#stream) return;
     const lines = this.#buffer.split("\n");
     this.#buffer = lines.pop();

@@ -2,7 +2,7 @@ import { EventEmitter } from "node:events";
 
 export const LIMITS = { lanes: 4, minBudget: 1_000, maxBudget: 1_000_000 };
 
-const OPENERS = [
+export const OPENERS = [
   "The last lighthouse keeper found a letter addressed to the fog.",
   "Every night at nine, the town's only vending machine asked for forgiveness.",
   "The mapmaker swore the river had moved since breakfast.",
@@ -11,10 +11,10 @@ const OPENERS = [
 const MAX_FAILURES_PER_MODEL = 2;
 const SOURCE = "Story loop";
 
-const prompt = (line) =>
+export const prompt = (line) =>
   `Continue this campfire story for at least 1,500 words. Do not end it; stop mid-adventure. Pick up right after this line:\n\n"${line}"`;
 
-const lastLine = (text) => text.trim().split(/(?<=[.!?]["”’]?)\s+/).at(-1)?.slice(-300);
+export const lastLine = (text) => text.trim().split(/(?<=[.!?]["”’]?)\s+/).at(-1)?.slice(-300);
 
 /**
  * Runs the loop: each log asks a model for a story, then feeds the story's last
