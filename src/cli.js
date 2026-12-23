@@ -4,7 +4,7 @@ import { mkdir } from "node:fs/promises";
 import { constants, homedir } from "node:os";
 import { join } from "node:path";
 import { connect } from "./agents.js";
-import { burn, BURNERS, runner } from "./burn.js";
+import { burn, BURNERS, RATES, readRate, runner } from "./burn.js";
 import { runDemo } from "./demo.js";
 import { Furnace } from "./furnace.js";
 import { Hearth } from "./hearth.js";
@@ -19,6 +19,9 @@ const HELP = `Watch your AI tokens burn.
   bonfire join            the same, and add your count to the world fire
   bonfire join claude     run one agent and add its count to the world fire
   bonfire burn claude     burn tokens non-stop for the world fire (also: codex)
+  bonfire burn claude --rate max
+                          choose how fast: low, medium (default), high,
+                          extra-high or max
   bonfire forget          remove yourself from the world fire
   bonfire claude          run Claude Code through the fire
   bonfire codex           run Codex through the fire (also: opencode, gemini)
@@ -112,7 +115,18 @@ async function runForWorld(command, args) {
 }
 
 /** Keeps one agent writing, unattended, until Ctrl+C or the provider's limit. */
-async function burnForWorld(command = "claude", extra = []) {
+async function burnForWorld(args) {
+  let asked;
+  try {
+    asked = readRate(args);
+  } catch (error) {
+    console.error(error.message);
+    process.exit(1);
+  }
+  const { rate, rest } = asked;
+  const command = rest[0]?.startsWith("-") === false ? rest.shift() : "claude";
+  const extra = rest;
+  const { lanes, ballast } = RATES[rate];
   if (!Object.hasOwn(BURNERS, command)) {
     console.error(`bonfire burn works with ${Object.keys(BURNERS).join(" or ")}, not ${command}.`);
     process.exit(1);
@@ -131,13 +145,15 @@ async function burnForWorld(command = "claude", extra = []) {
   for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(signal, stop);
 
   const wiring = connect(command, BURNERS[command](extra), `http://localhost:${server.address().port}`, process.env);
-  console.log(`Burning with ${command} until you press Ctrl+C or hit your limit. This spends your real quota.`);
+  console.log(`Burning with ${command} at ${rate} rate (${lanes} at once) until you press Ctrl+C or hit your limit. This spends your real quota.`);
   let ending;
   try {
     ending = await burn({
-      run: runner(command, wiring.args, { env: { ...process.env, ...wiring.env }, cwd, signal: abort.signal }),
+      run: runner(command, wiring.args, { env: { ...process.env, ...wiring.env }, cwd }),
       counted: () => hearth.snapshot().burned,
       signal: abort.signal,
+      lanes,
+      ballast,
       log: (message) => console.log(message),
     });
   } catch (error) {
@@ -181,7 +197,7 @@ const [first, ...rest] = process.argv.slice(2);
 if (!first || first === "--demo") light({ demo: first === "--demo" });
 else if (first.startsWith("-") || first === "help") console.log(HELP);
 else if (first === "join") rest.length > 0 ? runForWorld(rest[0], rest.slice(1)) : light({ share: true });
-else if (first === "burn") burnForWorld(rest[0], rest.slice(1));
+else if (first === "burn") burnForWorld(rest);
 else if (first === "forget") {
   forgetCamper().then(
     (known) => console.log(known ? "Done. You are off the world fire." : "You were not on the world fire."),

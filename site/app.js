@@ -192,7 +192,8 @@ function drawJoin() {
   const canBurn = program === "claude" || program === "codex";
   $("mode-field").hidden = !canBurn;
   const burning = canBurn && $("mode").value === "burn";
-  const join = [burning ? "burn" : "join", program].filter(Boolean).join(" ");
+  $("rate-field").hidden = !burning;
+  const join = [burning ? "burn" : "join", program, ...(burning ? ["--rate", $("rate").value] : [])].filter(Boolean).join(" ");
   setText($("how"), burning ? "Run this in your terminal:" : program ? "Run this in your terminal instead of the usual command:" : "Run this, then put http://localhost:4242/to/ in front of your app's API address:");
   setText($("what"), burning ? "It writes campfire stories one after another until you press Ctrl+C or reach your usage limit. This spends your real quota, and real money on a pay-per-token API key." : "Your agent works as usual while its tokens join the fire.");
   setText($("command"), `npx -y ${location.origin}/${__PACKAGE__} ${join}`);
@@ -201,6 +202,7 @@ function drawJoin() {
 }
 $("agent").addEventListener("change", drawJoin);
 $("mode").addEventListener("change", drawJoin);
+$("rate").addEventListener("change", drawJoin);
 $("open-join").addEventListener("click", () => {
   drawJoin();
   $("join").showModal();
